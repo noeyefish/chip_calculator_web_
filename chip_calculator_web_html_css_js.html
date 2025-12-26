@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chip Calculator • Web</title>
+  <style>
+    :root{
+      --bg0:#050608; --bg1:#090B10;
+      --card:rgba(255,255,255,.06);
+      --stroke:rgba(255,255,255,.12);
+      --stroke2:rgba(255,255,255,.18);
+      --txt:rgba(255,255,255,.92);
+      --muted:rgba(255,255,255,.62);
+      --good:rgba(80,255,170,.95);
+      --bad:rgba(255,90,120,.95);
+      --warn:rgba(255,210,90,.95);
+      --accent1:#7C5CFF; --accent2:#00D4FF; --accent3:#FFC800;
+      --shadow: 0 18px 50px rgba(0,0,0,.55);
+      --blur: 18px;
+      --radius: 18px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      color:var(--txt);
+      font-family:var(--sans);
+      background:
+        radial-gradient(1200px 700px at 20% 20%, rgba(124,92,255,.25), transparent 55%),
+        radial-gradient(900px 600px at 80% 30%, rgba(0,212,255,.18), transparent 55%),
+        radial-gradient(800px 600px at 60% 90%, rgba(255,200,0,.10), transparent 55%),
+        radial-gradient(circle at 50% 10%, rgba(255,255,255,.04), transparent 45%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+      overflow-x:hidden;
+    }
+    /* subtle noise */
+    body:before{
+      content:"";
+      position:fixed; inset:0;
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='250' height='250'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='250' height='250' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+      opacity:.06;
+      pointer-events:none;
+      mix-blend-mode:overlay;
+    }
+
+    .wrap{max-width:1160px; margin:0 auto; padding:28px 18px 40px}
+
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:14px; flex-wrap:wrap;
+      margin-bottom:18px;
+    }
+    .brand{
+      display:flex; align-items:flex-start; gap:12px;
+    }
+    .logo{
+      width:42px; height:42px; border-radius:14px;
+      background:linear-gradient(135deg, rgba(124,92,255,.55), rgba(0,212,255,.35));
+      border:1px solid var(--stroke);
+      box-shadow:0 10px 30px rgba(0,0,0,.35);
+      position:relative;
+      backdrop-filter: blur(var(--blur));
+    }
+    .logo:after{
+      content:"♠♥♣♦";
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      font-family:var(--mono);
+      font-size:14px;
+      letter-spacing:1px;
+      color:rgba(255,255,255,.9);
+    }
+    h1{margin:0; font-size:18px; font-weight:750; letter-spacing:.2px}
+    .sub{margin:2px 0 0; color:var(--muted); font-size:12px}
+
+    .pillrow{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+
+    .pill{
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px;
+      border-radius:999px;
+      background:rgba(255,255,255,.05);
+      border:1px solid var(--stroke);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(var(--blur));
+    }
+    .pill b{font-family:var(--mono); font-size:12px}
+    .pill span{color:var(--muted); font-size:12px}
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1.4fr .9fr;
+      gap:16px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr;}
+    }
+
+    .card{
+      background:var(--card);
+      border:1px solid var(--stroke);
+      border-radius:var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(var(--blur));
+      overflow:hidden;
+    }
+    .card .hd{
+      padding:14px 16px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .card .hd .title{font-weight:740; font-size:14px}
+    .card .hd .hint{font-size:12px; color:var(--muted)}
+    .card .bd{padding:14px 16px}
+
+    .btn{
+      appearance:none; border:1px solid var(--stroke);
+      background:rgba(255,255,255,.06);
+      color:var(--txt);
+      padding:10px 12px;
+      border-radius:12px;
+      font-weight:650;
+      cursor:pointer;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease;
+      backdrop-filter: blur(var(--blur));
+    }
+    .btn:hover{transform: translateY(-1px); border-color: var(--stroke2); background:rgba(255,255,255,.08)}
+    .btn:active{transform: translateY(0px) scale(.99)}
+    .btn.primary{
+      border-color: rgba(124,92,255,.45);
+      background: linear-gradient(135deg, rgba(124,92,255,.30), rgba(0,212,255,.16));
+    }
+    .btn.danger{border-color: rgba(255,90,120,.45);}
+    .btn.small{padding:7px 10px; border-radius:10px; font-weight:700; font-size:12px}
+
+    .controls{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+
+    table{width:100%; border-collapse:separate; border-spacing:0 10px}
+    thead th{
+      font-size:12px;
+      color:var(--muted);
+      font-weight:650;
+      text-align:right;
+      padding:0 10px 8px;
+    }
+    tbody tr{
+      background: rgba(0,0,0,.18);
+      border:1px solid rgba(255,255,255,.06);
+    }
+    tbody td{
+      padding:10px;
+      border-top:1px solid rgba(255,255,255,.06);
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    tbody td:first-child{border-right:1px solid rgba(255,255,255,.06); border-radius:14px 0 0 14px}
+    tbody td:last-child{border-left:1px solid rgba(255,255,255,.06); border-radius:0 14px 14px 0}
+
+    .namecell{display:flex; align-items:center; gap:10px}
+    .tag{
+      display:inline-flex; align-items:center; justify-content:center;
+      min-width:26px; height:26px;
+      padding:0 8px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+      font-family: var(--mono);
+      font-size:12px;
+      color: rgba(255,255,255,.9);
+    }
+    .nameinput{
+      width:100%;
+      background: rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--txt);
+      padding:10px 10px;
+      border-radius:12px;
+      outline:none;
+    }
+    .num{
+      width:100%;
+      background: rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.12);
+      color:var(--txt);
+      padding:10px 10px;
+      border-radius:12px;
+      outline:none;
+      font-family: var(--mono);
+    }
+
+    .kpis{display:grid; grid-template-columns: repeat(3, 1fr); gap:10px}
+    @media (max-width: 980px){.kpis{grid-template-columns:1fr}}
+    .kpi{
+      padding:12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+    }
+    .kpi .k{font-size:12px; color:var(--muted)}
+    .kpi .v{font-size:18px; font-weight:780; font-family: var(--mono); margin-top:6px}
+
+    .list{display:flex; flex-direction:column; gap:10px}
+    .row{
+      display:flex; justify-content:space-between; align-items:center; gap:12px;
+      padding:12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+    }
+    .row .l{display:flex; flex-direction:column; gap:3px}
+    .row .l .t{font-weight:740; font-size:13px}
+    .row .l .s{color:var(--muted); font-size:12px}
+    .row .r{font-family: var(--mono); font-weight:800}
+
+    .note{font-size:12px; color:var(--muted); line-height:1.55}
+
+    .banner{
+      padding:12px;
+      border-radius:16px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(255,255,255,.04);
+      margin-bottom:10px;
+    }
+    .banner.good{border-color: rgba(80,255,170,.25)}
+    .banner.bad{border-color: rgba(255,90,120,.25)}
+    .banner.warn{border-color: rgba(255,210,90,.25)}
+
+    .mono{font-family:var(--mono)}
+    .muted{color:var(--muted)}
+    .good{color:var(--good)}
+    .bad{color:var(--bad)}
+    .warn{color:var(--warn)}
+
+    .hr{height:1px; background:rgba(255,255,255,.08); margin:14px 0}
+
+    .footer{
+      margin-top:12px;
+      color:rgba(255,255,255,.55);
+      font-size:12px;
+      text-align:center;
+    }
+
+    /* tiny toast */
+    .toast{
+      position:fixed;
+      bottom:14px; right:14px;
+      max-width:520px;
+      padding:12px 14px;
+      border-radius:16px;
+      background: rgba(0,0,0,.35);
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(var(--blur));
+      display:none;
+    }
+    .toast.show{display:block; animation: pop .18s ease-out}
+    @keyframes pop{from{transform: translateY(6px); opacity:0} to{transform: translateY(0); opacity:1}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>Chip Calculator</h1>
+          <div class="sub">מחשב מי חייב למי לפי Buy-in / Buy-out (♠♥♣♦)</div>
+        </div>
+      </div>
+      <div class="pillrow">
+        <div class="pill" title="תאריך ושעה (מעדכן אוטומטית)">
+          <span>🕒</span>
+          <b id="now"></b>
+        </div>
+        <div class="pill" title="במקור הסקריפט מוסיף +3 שעות. כאן אפשר להדליק/לכבות.">
+          <span>UTC+3</span>
+          <label style="display:flex; gap:8px; align-items:center; cursor:pointer; user-select:none">
+            <input id="plus3" type="checkbox" checked style="accent-color: var(--accent2)" />
+            <span class="muted">הוסף +3 שעות</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Left: Inputs -->
+      <section class="card">
+        <div class="hd">
+          <div class="title">שחקנים</div>
+          <div class="controls">
+            <button class="btn small" id="add">הוסף שחקן</button>
+            <button class="btn small" id="reset">איפוס</button>
+            <button class="btn small primary" id="calc">חשב</button>
+          </div>
+        </div>
+        <div class="bd">
+          <div class="note" style="margin-bottom:10px">
+            טיפ: אפשר להשאיר שחקן עם 0/0 והוא לא יכנס לחישוב. בדיוק כמו בסקריפט.
+          </div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width:44%">שם</th>
+                <th style="width:20%">Buy-in</th>
+                <th style="width:20%">Buy-out</th>
+                <th style="width:16%">פעולות</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+
+          <div class="hr"></div>
+
+          <div class="note">
+            <span class="mono">Buy-in</span> = כמה הכנסת, <span class="mono">Buy-out</span> = כמה יצאת.
+            הפלט מבצע התאמת חובות “Losers → Winners” בדומה לאלגוריתם בסקריפט.
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Results -->
+      <aside class="card">
+        <div class="hd">
+          <div class="title">תוצאות</div>
+          <div class="controls">
+            <button class="btn small" id="copyPayments">העתק תשלומים</button>
+            <div class="hint">מתעדכן בלחיצה על “חשב”</div>
+          </div>
+        </div>
+        <div class="bd">
+          <div id="alerts"></div>
+
+          <div class="kpis" style="margin-bottom:10px">
+            <div class="kpi">
+              <div class="k">סה״כ Buy-in</div>
+              <div class="v" id="sumIn">0</div>
+            </div>
+            <div class="kpi">
+              <div class="k">סה״כ Buy-out</div>
+              <div class="v" id="sumOut">0</div>
+            </div>
+            <div class="kpi">
+              <div class="k">הפרש</div>
+              <div class="v" id="diff">0</div>
+            </div>
+          </div>
+
+          <div class="list" style="margin-bottom:10px">
+            <div class="row">
+              <div class="l">
+                <div class="t">הזוכה הגדול</div>
+                <div class="s" id="bigWinName">—</div>
+              </div>
+              <div class="r good" id="bigWinVal">0₪</div>
+            </div>
+            <div class="row">
+              <div class="l">
+                <div class="t">המפסיד הגדול</div>
+                <div class="s" id="bigLoseName">—</div>
+              </div>
+              <div class="r bad" id="bigLoseVal">0₪</div>
+            </div>
+          </div>
+
+          <div class="banner" id="roastBox" style="display:none"></div>
+
+          <div class="hr"></div>
+
+          <div class="title" style="font-weight:740; margin-bottom:10px">מי חייב למי</div>
+          <div id="payments" class="list"></div>
+
+          <div class="footer"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // -------------------------
+    // Utilities
+    // -------------------------
+    const fmt = (n) => {
+      const v = Number.isFinite(n) ? n : 0;
+      return v.toLocaleString('he-IL', { maximumFractionDigits: 2, minimumFractionDigits: 0 });
+    };
+    const clampNum = (v) => {
+      const x = Number(v);
+      if (!Number.isFinite(x)) return 0;
+      return x;
+    };
+
+    function toast(msg){
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(()=> el.classList.remove('show'), 2200);
+    }
+
+    function nowText(){
+      const plus3 = document.getElementById('plus3').checked;
+      const d = new Date();
+      const dt = plus3 ? new Date(d.getTime() + 3*60*60*1000) : d;
+      // dd-mm-yyyy HH:MM
+      const pad = (x) => String(x).padStart(2,'0');
+      const t = `${pad(dt.getDate())}-${pad(dt.getMonth()+1)}-${dt.getFullYear()}   ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+      document.getElementById('now').textContent = t;
+    }
+
+    setInterval(nowText, 1000);
+
+    // -------------------------
+    // Data + UI
+    // -------------------------
+    const DEFAULT_PLAYERS = [];
+
+    const COLORS = {
+      Giora: { label: '♠', tint: 'rgba(0,212,255,.25)' },
+      Ron:   { label: '♥', tint: 'rgba(255,90,120,.22)' },
+      Idan:  { label: '♦', tint: 'rgba(255,210,90,.18)' },
+      Vexy:  { label: '♣', tint: 'rgba(80,255,170,.18)' },
+    };
+
+    function rowTemplate(p, idx){
+      const badge = COLORS[p.name]?.label ?? (idx%2===0 ? '♠' : '♣');
+      const tint  = COLORS[p.name]?.tint ?? 'rgba(255,255,255,.05)';
+      return `
+        <tr data-i="${idx}" style="background: linear-gradient(180deg, ${tint}, rgba(0,0,0,.16))">
+          <td>
+            <div class="namecell">
+              <span class="tag" title="סימון">${badge}</span>
+              <input class="nameinput" value="${escapeHtml(p.name)}" placeholder="שם שחקן" />
+            </div>
+          </td>
+          <td><input class="num" type="number" step="1" value="${p.buyin}" /></td>
+          <td><input class="num" type="number" step="1" value="${p.buyout}" /></td>
+          <td style="text-align:left">
+            <button class="btn small danger" data-act="del">מחק</button>
+          </td>
+        </tr>
+      `;
+    }
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll('&','&amp;')
+        .replaceAll('<','&lt;')
+        .replaceAll('>','&gt;')
+        .replaceAll('"','&quot;')
+        .replaceAll("'",'&#39;');
+    }
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem('chipcalc.v1');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed.players)) return null;
+        return parsed;
+      } catch { return null; }
+    }
+
+    function saveState(players){
+      try{
+        localStorage.setItem('chipcalc.v1', JSON.stringify({ players }));
+      } catch {}
+    }
+
+    function getPlayersFromUI(){
+      const rows = Array.from(document.querySelectorAll('#tbody tr'));
+      return rows.map(r => {
+        const inputs = r.querySelectorAll('input');
+        const name = (inputs[0].value ?? '').trim();
+        const buyin = clampNum(inputs[1].value);
+        const buyout = clampNum(inputs[2].value);
+        return { name: name || `Player`, buyin, buyout };
+      });
+    }
+
+    function render(players){
+      const tb = document.getElementById('tbody');
+      tb.innerHTML = players.map((p,i)=>rowTemplate(p,i)).join('');
+      saveState(players);
+    }
+
+    document.getElementById('tbody').addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      if (btn.dataset.act !== 'del') return;
+      const tr = btn.closest('tr');
+      const idx = Number(tr.dataset.i);
+      const players = getPlayersFromUI();
+      players.splice(idx,1);
+      render(players);
+      toast('שחקן נמחק');
+    });
+
+    document.getElementById('tbody').addEventListener('input', ()=>{
+      saveState(getPlayersFromUI());
+    });
+
+    document.getElementById('add').addEventListener('click', ()=>{
+      const players = getPlayersFromUI();
+      players.push({ name: `Player${players.length+1}`, buyin: 0, buyout: 0 });
+      render(players);
+    });
+
+    document.getElementById('reset').addEventListener('click', ()=>{
+      render(structuredClone(DEFAULT_PLAYERS));
+      clearOutputs();
+      toast('אופס… איפסתי');
+    });
+
+    document.getElementById('calc').addEventListener('click', ()=>{
+      const players = getPlayersFromUI();
+      render(players);
+      calculate(players);
+    });
+
+    document.getElementById('plus3').addEventListener('change', nowText);
+
+    document.getElementById('copyPayments').addEventListener('click', ()=>{
+      const paymentRows = document.querySelectorAll('#payments .row');
+      if (paymentRows.length === 0) {
+        toast('אין תשלומים להעתקה');
+        return;
+      }
+      
+      let paymentText = '';
+      paymentRows.forEach(row => {
+        const fromName = row.querySelector('.l .t .bad').textContent;
+        const toName = row.querySelector('.l .t .good').textContent;
+        const amount = row.querySelector('.r').textContent;
+        paymentText += `${fromName} חייב ל-${toName} ${amount}\n`;
+      });
+      
+      navigator.clipboard.writeText(paymentText.trim()).then(() => {
+        toast('תשלומים הועתקו ללוח');
+      }).catch(err => {
+        toast('שגיאה בהעתקה ללוח: ' + err);
+      });
+    });
+
+    function clearOutputs(){
+      document.getElementById('alerts').innerHTML = '';
+      document.getElementById('payments').innerHTML = '';
+      document.getElementById('sumIn').textContent = '0';
+      document.getElementById('sumOut').textContent = '0';
+      document.getElementById('diff').textContent = '0';
+      document.getElementById('bigWinName').textContent = '—';
+      document.getElementById('bigWinVal').textContent = '0₪';
+      document.getElementById('bigLoseName').textContent = '—';
+      document.getElementById('bigLoseVal').textContent = '0₪';
+      const rb = document.getElementById('roastBox');
+      rb.style.display = 'none';
+      rb.textContent = '';
+    }
+
+    // -------------------------
+    // Core calculation (mirrors the Python logic)
+    // -------------------------
+    function calculate(playersRaw){
+      clearOutputs();
+
+      // Filter: keep player if buyin!=0 or buyout!=0
+      const players = playersRaw
+        .map(p => ({...p, name: (p.name||'').trim()}))
+        .filter(p => (clampNum(p.buyin) !== 0) || (clampNum(p.buyout) !== 0));
+
+      if (players.length === 0){
+        showAlert('warn', 'אין שחקנים לחישוב', 'הכנס לפחות שורה אחת עם Buy-in / Buy-out שונה מאפס.');
+        return;
+      }
+
+      const sumIn = players.reduce((a,p)=> a + clampNum(p.buyin), 0);
+      const sumOut = players.reduce((a,p)=> a + clampNum(p.buyout), 0);
+      const diff = sumIn - sumOut;
+
+      document.getElementById('sumIn').textContent = `${fmt(sumIn)}₪`;
+      document.getElementById('sumOut').textContent = `${fmt(sumOut)}₪`;
+      document.getElementById('diff').textContent = `${fmt(diff)}₪`;
+      document.getElementById('diff').className = 'v ' + (diff === 0 ? '' : (diff > 0 ? 'warn' : 'warn'));
+
+      // winners/losers
+      const winners = new Map();
+      const losers = new Map();
+
+      for (const p of players){
+        const bi = clampNum(p.buyin);
+        const bo = clampNum(p.buyout);
+        if (bo > bi) winners.set(p.name, bo - bi);
+        else losers.set(p.name, bi - bo);
+      }
+
+      // Biggest winner / loser
+      const [bigWinName, bigWinVal] = maxEntry(winners);
+      const [bigLoseName, bigLoseVal] = maxEntry(losers);
+
+      document.getElementById('bigWinName').textContent = bigWinName ?? '—';
+      document.getElementById('bigWinVal').textContent = `${fmt(bigWinVal ?? 0)}₪`;
+      document.getElementById('bigLoseName').textContent = bigLoseName ?? '—';
+      document.getElementById('bigLoseVal').textContent = `${fmt(bigLoseVal ?? 0)}₪`;
+
+      // Balance check (matches the Python exceptions):
+      if (diff !== 0){
+        // diff>0: buyins > buyouts (extra chips = discount to losers)
+        // diff<0: buyouts > buyins (missing chips = cut to winners)
+        const countLosers = [...losers.values()].filter(v=>v>0).length;
+        const countWinners = [...winners.values()].filter(v=>v>0).length;
+
+        if (diff > 0){
+          const extra = diff;
+          if (countLosers === 1 && bigLoseName){
+            showAlert('warn', 'סה״כ Buy-in לא שווה ל‑Buy-out',
+              `הפרש: <span class="mono warn">${fmt(extra)}₪</span> ("Discount to the loser").<br>
+              הצעה: המפסיד היחיד <b>${escapeHtml(bigLoseName)}</b> מקבל את כל ההפרש, כלומר Buy-out שלו גדל ב‑${fmt(extra)}₪.`);
+          } else {
+            const sol1 = countLosers > 0 ? (extra / countLosers) : 0;
+            const biggestLoserDiscount = 75; // as in script
+            const sol2_big = extra * (biggestLoserDiscount/100);
+            const sol2_rest = (countLosers > 1) ? ( (extra - sol2_big) / (countLosers-1) ) : 0;
+
+            showAlert('warn', 'סה״כ Buy-in לא שווה ל‑Buy-out',
+              `הפרש: <span class="mono warn">${fmt(extra)}₪</span> ("Discount to the losers").<br>
+              <div class="hr"></div>
+              <b>פתרון 1:</b> ${fmt(extra)}₪ / ${countLosers} מפסידים = <span class="mono">${fmt(sol1)}₪</span> להוסיף לכל Buy-out של מפסיד.<br>
+              <b>פתרון 2:</b> המפסיד הגדול (${escapeHtml(bigLoseName ?? '—')}) מקבל ${biggestLoserDiscount}% מההפרש = <span class="mono">${fmt(sol2_big)}₪</span>,
+              ושאר המפסידים (${Math.max(0,countLosers-1)}) מתחלקים ביתרה = <span class="mono">${fmt(sol2_rest)}₪</span> לכל אחד.`);
+          }
+        } else {
+          const missing = -diff;
+          if (countWinners === 1 && bigWinName){
+            showAlert('warn', 'סה״כ Buy-out לא שווה ל‑Buy-in',
+              `חסרים: <span class="mono warn">${fmt(missing)}₪</span> ("Cut to the Winner").<br>
+              הצעה: הזוכה היחיד <b>${escapeHtml(bigWinName)}</b> סופג 100% מהחסר, כלומר Buy-out שלו יורד ב‑${fmt(missing)}₪.`);
+          } else {
+            const sol1 = countWinners > 0 ? (missing / countWinners) : 0;
+            const biggestWinnerDeduction = 50; // as in script
+            const sol2_big = missing * (biggestWinnerDeduction/100);
+            const sol2_rest = (countWinners > 1) ? ((missing - sol2_big) / (countWinners-1)) : 0;
+
+            showAlert('warn', 'סה״כ Buy-out לא שווה ל‑Buy-in',
+              `חסרים: <span class="mono warn">${fmt(missing)}₪</span> ("Cut to the winners").<br>
+              <div class="hr"></div>
+              <b>פתרון 1:</b> ${fmt(missing)}₪ / ${countWinners} זוכים = <span class="mono">${fmt(sol1)}₪</span> להוריד מכל Buy-out של זוכה.<br>
+              <b>פתרון 2:</b> הזוכה הגדול (${escapeHtml(bigWinName ?? '—')}) סופג ${biggestWinnerDeduction}% מהחסר = <span class="mono">${fmt(sol2_big)}₪</span>,
+              ושאר הזוכים (${Math.max(0,countWinners-1)}) מתחלקים ביתרה = <span class="mono">${fmt(sol2_rest)}₪</span> לכל אחד.`);
+          }
+        }
+
+        // In Python it raises and stops. We'll stop payments generation.
+        return;
+      }
+
+      // If balanced, compute payments using sorted losers/winners (desc)
+      const sortedLosers = [...losers.entries()]
+        .filter(([,v])=>v>0)
+        .sort((a,b)=>b[1]-a[1]);
+
+      const sortedWinners = [...winners.entries()]
+        .filter(([,v])=>v>0)
+        .sort((a,b)=>b[1]-a[1]);
+
+      const payments = [];
+
+      while (sortedLosers.length){
+        let [loserName, loserAmt] = sortedLosers.shift();
+        while (loserAmt > 0){
+          if (!sortedWinners.length){
+            showAlert('bad', 'שגיאה', 'לא הצלחתי לחלק את כל החוב (אין מספיק זוכים).');
+            return;
+          }
+          let [winnerName, winnerAmt] = sortedWinners.shift();
+          const pay = Math.min(loserAmt, winnerAmt);
+          payments.push({ from: loserName, to: winnerName, amount: pay });
+          loserAmt -= pay;
+          winnerAmt -= pay;
+          if (winnerAmt > 0) sortedWinners.push([winnerName, winnerAmt]);
+        }
+      }
+
+      renderPayments(payments);
+
+      // Fun roast line (ported from script, shortened)
+      if (bigWinVal && bigWinName){
+        const rb = document.getElementById('roastBox');
+        const {a,b} = roastLine(bigWinName, bigWinVal);
+        rb.className = 'banner good';
+        rb.innerHTML = `<div style="font-weight:820">${a}</div><div class="muted" style="margin-top:4px">${b}</div>`;
+        rb.style.display = 'block';
+      }
+
+      showAlert('good', 'הכל מאוזן ✅', 'Buy-in שווה ל‑Buy-out. אפשר לבצע תשלומים לפי הרשימה למטה.');
+    }
+
+    function maxEntry(map){
+      let bestK = null;
+      let bestV = null;
+      for (const [k,v] of map.entries()){
+        if (bestV === null || v > bestV){ bestV = v; bestK = k; }
+      }
+      return [bestK, bestV];
+    }
+
+    function showAlert(type, title, html){
+      const wrap = document.getElementById('alerts');
+      const cls = type === 'good' ? 'good' : type === 'bad' ? 'bad' : 'warn';
+      const icon = type === 'good' ? '✅' : type === 'bad' ? '⛔' : '⚠️';
+      const box = document.createElement('div');
+      box.className = `banner ${cls}`;
+      box.innerHTML = `<div style="display:flex; gap:10px; align-items:flex-start">
+        <div style="font-size:18px">${icon}</div>
+        <div>
+          <div style="font-weight:820; margin-bottom:4px">${title}</div>
+          <div class="note">${html}</div>
+        </div>
+      </div>`;
+      wrap.appendChild(box);
+    }
+
+    function renderPayments(payments){
+      const wrap = document.getElementById('payments');
+      if (!payments.length){
+        wrap.innerHTML = `<div class="banner warn">אין תשלומים — כנראה שכולם יצאו בדיוק עם מה שנכנסו.</div>`;
+        return;
+      }
+      wrap.innerHTML = payments.map(p => {
+        return `
+          <div class="row">
+            <div class="l">
+              <div class="t"><span class="bad">${escapeHtml(p.from)}</span> <span class="muted">חייב ל</span> <span class="good">${escapeHtml(p.to)}</span></div>
+              <div class="s">העברה אחת</div>
+            </div>
+            <div class="r good">${fmt(p.amount)}₪</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function roastLine(name, val){
+      // Very similar thresholds to the python script, but cleaner
+      const v = Number(val) || 0;
+      if (v > 0 && v < 25) return {a:`נו טוב… ${name}`, b:`הרווח שלך הוא רק ${fmt(v)}₪.`};
+      if (v <= 50) return {a:`${name} ניצח את הבליינדים`, b:`${fmt(v)}₪ — מספיק אולי למק-רויאל.`};
+      if (v <= 75) return {a:`${name} מתחיל להתחמם`, b:`${fmt(v)}₪ — עדיין לא שווה להתרברב 😉`};
+      if (v <= 100) return {a:`כל הכבוד ${name}!`, b:`${fmt(v)}₪ — כבר מתחיל להיראות כמו ניצחון.`};
+      if (v <= 150) return {a:`${name} עשה עבודה יפה`, b:`${fmt(v)}₪ — פוטים יפים נכנסו.`};
+      if (v <= 200) return {a:`${name} לקח כמה קופות`, b:`${fmt(v)}₪ — משחק סבבה לגמרי.`};
+      if (v <= 300) return {a:`Nice! ${name}`, b:`${fmt(v)}₪ — זה כבר מרשים.`};
+      if (v <= 400) return {a:`וואו ${name}`, b:`${fmt(v)}₪ — אתה בדרך לסטטוס אגדה.`};
+      if (v <= 600) return {a:`מלך השולחן: ${name}`, b:`${fmt(v)}₪ — ניצחון גדול.`};
+      if (v <= 900) return {a:`הפוקר-גודס מחייכים ל-${name}`, b:`${fmt(v)}₪ — זה לא קורה כל יום.`};
+      if (v <= 1000) return {a:`All hail ${name}`, b:`${fmt(v)}₪ — זה כבר סיפור.`};
+      return {a:`אחי… ${name}`, b:`${fmt(v)}₪ — זה נהיה חשוד 😂`};
+    }
+
+    // -------------------------
+    // Init
+    // -------------------------
+    nowText();
+
+    const saved = loadState();
+    if (saved?.players?.length) render(saved.players);
+    else render(structuredClone(DEFAULT_PLAYERS));
+
+    // Optional: auto-calc on first load
+    calculate(getPlayersFromUI());
+  </script>
+</body>
+</html>
